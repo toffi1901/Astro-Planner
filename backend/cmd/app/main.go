@@ -86,6 +86,7 @@ func main() {
 	fileHandler := &api.FileHandler{FileUC: fileUC}
 	celestialHandler := &api.CelestialHandler{Repo: celestialRepo,
 		S3: s3Client}
+
 	r := chi.NewRouter()
 	r.Use(cors.Handler(cors.Options{
 		// Перечисляем порты, на которых будет открываться твой фронтенд
