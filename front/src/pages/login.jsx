@@ -17,7 +17,7 @@ function Login() {
     try {
       const data = await login(email, password)
       console.log('response status:', data)
-      navigate('/satellite')
+      navigate('/satellites')
     } catch (err) {
       console.log('response ERROR:', err)
       setError(err.message)

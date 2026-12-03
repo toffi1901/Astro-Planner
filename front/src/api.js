@@ -45,3 +45,40 @@ export async function apiFetch(path, options) {
   if (r.status == 401 && await refresh()) r = await query(path, options)
   return r
 }
+
+async function request(path, options) {
+  const r = await apiFetch(path, options)
+  const data = await r.json().catch(() => ({}))
+  if (!r.ok) {
+    const err = new Error(data.error || 'Ошибка запроса')
+    err.status = r.status
+    throw err
+  }
+  return data
+}
+
+export const getProfile = () => request('/profile')
+
+export const updateLocation = (latitude, longitude) =>
+  request('/profile', {
+    method: 'PUT',
+    body: JSON.stringify({ latitude, longitude }),
+})
+
+export const changePassword = (old_password, new_password) =>
+  request('/profile/password', {
+    method: 'POST',
+    body: JSON.stringify({ old_password, new_password }),
+})
+
+export const getSatellites = () => request('/satellites')
+
+export function predictSatellite(noradId, startTime, endTime) {
+  return apiFetch(`/satellites/${noradId}/predict`, {
+    method: 'POST',
+    body: JSON.stringify({
+      start_time: startTime,
+      end_time: endTime,
+    }),
+  });
+}

@@ -1,0 +1,84 @@
+{
+  "satellite_id": 25544,
+  "count": 2,
+  "passes": [
+    {
+      "norad_id": 25544,
+      "satellite_name": "МКС — тест",
+      "start_time": "2026-11-19T16:00:00Z",
+      "end_time": "2026-11-19T16:02:00Z",
+      "max_altitude": 42.5,
+      "start_azimuth": 270,
+      "end_azimuth": 90,
+      "magnitude": 2.95,
+      "start_direction": "З",
+      "end_direction": "В",
+      "ground_track": [
+        {
+          "time": "2026-11-19T16:00:00Z",
+          "latitude": 49.0,
+          "longitude": 26.0
+        },
+        {
+          "time": "2026-11-19T16:00:30Z",
+          "latitude": 50.0,
+          "longitude": 29.0
+        },
+        {
+          "time": "2026-11-19T16:01:00Z",
+          "latitude": 50.8,
+          "longitude": 32.0
+        },
+        {
+          "time": "2026-11-19T16:01:30Z",
+          "latitude": 51.3,
+          "longitude": 35.0
+        },
+        {
+          "time": "2026-11-19T16:02:00Z",
+          "latitude": 51.5,
+          "longitude": 38.0
+        }
+      ]
+    },
+    {
+      "norad_id": 25544,
+      "satellite_name": "МКС — тест",
+      "start_time": "2026-11-20T17:30:00Z",
+      "end_time": "2026-11-20T17:32:00Z",
+      "max_altitude": 25,
+      "start_azimuth": 225,
+      "end_azimuth": 45,
+      "magnitude": 4.7,
+      "start_direction": "ЮЗ",
+      "end_direction": "СВ",
+      "ground_track": [
+        {
+          "time": "2026-11-20T17:30:00Z",
+          "latitude": 43.0,
+          "longitude": 29.0
+        },
+        {
+          "time": "2026-11-20T17:30:30Z",
+          "latitude": 44.5,
+          "longitude": 31.2
+        },
+        {
+          "time": "2026-11-20T17:31:00Z",
+          "latitude": 46.0,
+          "longitude": 33.5
+        },
+        {
+          "time": "2026-11-20T17:31:30Z",
+          "latitude": 47.4,
+          "longitude": 36.0
+        },
+        {
+          "time": "2026-11-20T17:32:00Z",
+          "latitude": 48.7,
+          "longitude": 38.7
+        }
+      ]
+    }
+  ]
+}

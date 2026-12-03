@@ -39,7 +39,7 @@ type UpdateLocationInput struct {
 	Longitude float64 `json:"longitude"`
 }
 
-// POST /api/profile
+// put /api/profile
 
 func (h *ProfileHandler) UpdateLocation(w http.ResponseWriter, r *http.Request) {
 	userId, _ := r.Context().Value("user_id").(string)
