@@ -8,11 +8,13 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"astro-planner/backend/internal/api"
+	"astro-planner/backend/internal/auth"
 	"astro-planner/backend/internal/config"
 	"astro-planner/backend/internal/repository"
 	"astro-planner/backend/internal/storage"
 	adminuc "astro-planner/backend/internal/usecases/admin"
 	authuc "astro-planner/backend/internal/usecases/auth"
+	fileuc "astro-planner/backend/internal/usecases/file"
 	profileuc "astro-planner/backend/internal/usecases/profile"
 	satuc "astro-planner/backend/internal/usecases/satellite"
 
@@ -34,6 +36,7 @@ func main() {
 		log.Fatal("redis: ", err)
 	}
 	defer rdb.Close()
+	mailer := auth.NewMailer("mailpit", 1025, "noreply@astro-planner.local")
 
 	userRepo := repository.NewPostgresUserRepository(pool)
 	sessionRepo := repository.NewSessionRepository(rdb)
@@ -45,8 +48,9 @@ func main() {
 	logoutUC := authuc.NewLogoutUseCase(sessionRepo)
 	refreshUC := authuc.NewRefreshUseCase(sessionRepo, cfg.JWTSecret)
 
-	profileUC := profileuc.NewProfileUseCase(userRepo, sessionRepo, cfg.Pepper)
+	profileUC := profileuc.NewProfileUseCase(userRepo, sessionRepo, cfg.Pepper, mailer)
 	predictUC := satuc.NewPredictUseCase(satRepo, userRepo)
+	getUC := satuc.NewGetterUseCase(satRepo, userRepo)
 	adminUC := adminuc.NewAdminUseCase(userRepo, sessionRepo)
 	adminHandler := &api.AdminHandler{AdminUC: adminUC}
 
@@ -62,7 +66,26 @@ func main() {
 	satHandler := &api.SatelliteHandler{
 		Repo:      satRepo,
 		PredictUC: predictUC,
+		GetUC:     getUC,
 	}
+
+	s3Client, err := storage.NewS3(
+		ctx,
+		"http://s3:9000",
+		"http://localhost:9000", // публичный URL для фронтенда (из браузера)
+		"minioadmin",
+		"change-me-long-password",
+		"astro-files",
+	)
+	if err != nil {
+		log.Fatal("s3: ", err)
+	}
+	celestialRepo := repository.NewCelestialRepo(pool)
+	fileRepo := repository.NewFileRepo(pool)
+	fileUC := fileuc.NewFileUseCase(fileRepo, s3Client)
+	fileHandler := &api.FileHandler{FileUC: fileUC}
+	celestialHandler := &api.CelestialHandler{Repo: celestialRepo,
+		S3: s3Client}
 
 	r := chi.NewRouter()
 	r.Use(cors.Handler(cors.Options{
@@ -90,6 +113,12 @@ func main() {
 	r.Post("/api/auth/refresh", authHandler.Refresh)
 	r.Get("/api/satellites", satHandler.List)
 
+	r.Post("/api/auth/register", authHandler.Register)
+	r.Post("/api/auth/login", authHandler.Login)
+	r.Post("/api/auth/refresh", authHandler.Refresh)
+	r.Get("/api/profile/password/confirm", profileHandler.ConfirmPasswordChange) // <-- Добавить сюда
+	r.Get("/api/satellites", satHandler.List)
+
 	r.Group(func(r chi.Router) {
 		r.Use(api.AuthMiddleware(sessionRepo, cfg.JWTSecret))
 
@@ -97,8 +126,9 @@ func main() {
 		r.Get("/api/profile", profileHandler.Get)
 		r.Put("/api/profile", profileHandler.UpdateLocation)
 		r.Put("/api/profile/password", profileHandler.ChangePassword)
-
+		r.Get("/api/satellites/filter", satHandler.GetSatellites)
 		r.Post("/api/satellites/{norad_id}/predict", satHandler.Predict)
+		r.Post("/api/files/upload", fileHandler.Upload)
 		r.Group(func(r chi.Router) {
 			r.Use(api.RequireRole("admin"))
 			r.Patch("/api/admin/users/{id}/role", adminHandler.ChangeRole)
@@ -106,6 +136,7 @@ func main() {
 			r.Delete("/api/admin/users/{id}/sessions", adminHandler.RemoveAllSessions)
 			r.Delete("/api/admin/users/{id}/sessions", adminHandler.RevokeAllSessions)
 		})
+		r.Get("/api/celestial-objects", celestialHandler.List)
 		r.Get("/api/profile/sessions", profileHandler.ListSessions)
 		r.Delete("/api/profile/sessions/{jti}", profileHandler.RemoveSession)
 
