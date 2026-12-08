@@ -67,18 +67,62 @@ export const updateLocation = (latitude, longitude) =>
 
 export const changePassword = (old_password, new_password) =>
   request('/profile/password', {
-    method: 'POST',
+    method: 'PUT',
     body: JSON.stringify({ old_password, new_password }),
 })
 
 export const getSatellites = () => request('/satellites')
 
-export function predictSatellite(noradId, startTime, endTime) {
-  return apiFetch(`/satellites/${noradId}/predict`, {
+export const filterSatellites = (filter = '', value = '') => {
+  const params = new URLSearchParams()
+  if (filter) params.set('filter', filter)
+  if (value) params.set('value', value)
+  return request(`/satellites/filter?${params}`)
+}
+
+export const predictSatellite = (noradId, start, end) =>
+  request(`/satellites/${noradId}/predict`, {
     method: 'POST',
     body: JSON.stringify({
-      start_time: startTime,
-      end_time: endTime,
+      start_time: new Date(start).toISOString(),
+      end_time: new Date(end).toISOString(),
     }),
-  });
+  })
+
+export async function logout() {
+  try {
+    await apiFetch('/auth/logout', { method: 'POST' })
+  } finally {
+    setAccessToken(null)
+  }
+}
+
+export const getSessions = () => request('/profile/sessions')
+
+export const removeSession = (jti) =>
+  request(`/profile/sessions/${encodeURIComponent(jti)}`, { method: 'DELETE' })
+
+export const changeUserRole = (id, role) =>
+  request(`/admin/users/${id}/role`, {
+    method: 'PATCH',
+    body: JSON.stringify({ role }),
+  })
+
+export const setUserBlocked = (id, is_blocked) =>
+  request(`/admin/users/${id}/block`, {
+    method: 'PATCH',
+    body: JSON.stringify({ is_blocked }),
+  })
+
+export const removeUserSessions = (id) =>
+  request(`/admin/users/${id}/sessions`, { method: 'DELETE' })
+
+export function getCurrentJti() {
+  if (!accessToken) return null
+  try {
+    const payload = accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    return JSON.parse(atob(payload)).jti ?? null
+  } catch {
+    return null
+  }
 }

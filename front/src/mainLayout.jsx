@@ -1,18 +1,23 @@
-import { Outlet, NavLink } from "react-router";
+import { NavLink, Outlet } from 'react-router'
+import { useAuth } from './auth.jsx'
 
 export default function MainLayout() {
+  const { user, isAuth, logout } = useAuth()
+
   return (
     <>
-    <header>
-      <nav>
-        <NavLink to='/'>главная</NavLink>
-        <NavLink to='/profile'>профиль</NavLink>
-        <NavLink to='/satellites'>наблюдения</NavLink>
-      </nav>
-    </header>
-    <main>
-      <Outlet/> { }
-    </main>
+      <header>
+        <nav>
+          <NavLink to='/'>главная</NavLink>
+          <NavLink to='/profile'>профиль</NavLink>
+          <NavLink to='/satellites'>наблюдения</NavLink>
+          {user?.role === 'admin' && <NavLink to='/admin'>админка</NavLink>}
+          {isAuth && <button onClick={logout}>выйти</button>}
+        </nav>
+      </header>
+      <main>
+        <Outlet />
+      </main>
     </>
   )
 }

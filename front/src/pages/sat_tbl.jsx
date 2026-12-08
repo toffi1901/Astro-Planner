@@ -9,7 +9,7 @@ const formatTime = (value) =>
 const formatNumber = (value, unit = '') =>
   value == null ? '—' : `${value.toFixed(1)}${unit ? ` ${unit}` : ''}`;
 
-export default function SatellitesTable({ flights, selectedIds, onToggle }) {
+export default function SatellitesTable({ flights, selectedIds, onToggle, onToggleAll}) {
   const allSelected = flights.length > 0 && selectedIds.length === flights.length;
 
   return (
@@ -20,11 +20,7 @@ export default function SatellitesTable({ flights, selectedIds, onToggle }) {
             <input
               type="checkbox"
               checked={allSelected}
-              onChange={(event) =>
-                onToggle(
-                  event.target.checked ? flights.map((flight) => getFlightId(flight)) : []
-                )
-              }
+              onChange={(event) => onToggleAll(event.target.checked)}
             />
           </th>
           <th>Спутник</th>

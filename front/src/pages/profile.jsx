@@ -2,6 +2,8 @@ import { useEffect, useState, useCallback } from "react";
 import { getProfile, updateLocation } from "../api.js";
 import LocationPicker from "./globe.jsx";
 import gnome from "../assets/6501666.jpg";
+import ChangePasswordForm from "./sessions/change_password.jsx";
+import SessionsList from "./sessions/session_list.jsx";
 
 function Profile() {
   const [profile, setProfile] = useState(null);
@@ -17,7 +19,7 @@ function Profile() {
   }, []);
 
   useEffect(() => {
-    getProfile()
+      getProfile()
       .then((d) => {
         setProfile(d);
         setLat(d.latitude ?? "");
@@ -60,6 +62,8 @@ function Profile() {
         <button>Сохранить</button>
       </form>
       <LocationPicker lat={Number(lat) || null} lon={Number(lon) || null} onPick={handlePick}/>
+      <ChangePasswordForm />
+      <SessionsList />
       <img src={gnome} alt="gnome" width={100} height={100}/>
     </div>
   );

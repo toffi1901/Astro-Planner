@@ -5,13 +5,13 @@ export function SatellitesGlobe({ flights }) {
   const paths = useMemo(
     () =>
       flights
-        .filter((flight) => flight.ground_track?.length > 1)
-        .map((flight) => ({
-          id: `${flight.norad_id}-${flight.start_time}`,
-          name: flight.satellite_name,
-          ground_track: flight.ground_track,
-        })),
-    [flights]
+      .filter((flight) => flight.trajectory?.length > 1)
+      .map((flight) => ({
+        id: `${flight.norad_id}-${flight.start_time}`,
+        name: flight.satellite_name,
+        ground_track: flight.trajectory,
+      })),
+      [flights]
   );
 
   return (
@@ -22,8 +22,8 @@ export function SatellitesGlobe({ flights }) {
       globeImageUrl="//unpkg.com/three-globe/example/img/earth-blue-marble.jpg"
       pathsData={paths}
       pathPoints={(path) => path.ground_track}
-      pathPointLat={(point) => point.latitude}
-      pathPointLng={(point) => point.longitude}
+      pathPointLat={(point) => point.lat}
+      pathPointLng={(point) => point.lon}
       pathColor={() => '#38bdf8'}
       pathStroke={2}
       pathDashLength={0.02}

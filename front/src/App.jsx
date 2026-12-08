@@ -6,6 +6,7 @@ import Satellite from './pages/satellite.jsx'
 import Registration from './pages/registration.jsx'
 import Profile from './pages/profile.jsx'
 import MainLayout from './mainLayout.jsx'
+import Admin from './pages/admin.jsx'
 
 const PrivateRoutes = () => {
   const { isAuth, loading } = useAuth()
@@ -13,6 +14,10 @@ const PrivateRoutes = () => {
   return (
     isAuth ? <Outlet/> : <Navigate to='/login'/>
   )
+}
+const AdminRoutes = () => {
+  const { user } = useAuth()
+  return user?.role === 'admin' ? <Outlet/> : <Navigate to='/'/>
 }
 
 function App() {
@@ -24,6 +29,9 @@ function App() {
         <Route path="/registration" element={<Registration />}/>
 
         <Route element={<PrivateRoutes/>}>
+          <Route element={<AdminRoutes/>}>
+            <Route path="/admin" element={<Admin />}/>
+          </Route>
           <Route path="/satellites" element={<Satellite />}/>
           <Route path="/profile" element={<Profile />}/>
         </Route>
