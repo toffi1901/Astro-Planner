@@ -87,7 +87,6 @@ func (h *SatelliteHandler) GetSatellites(w http.ResponseWriter, r *http.Request)
 	filter := r.URL.Query().Get("filter")
 	value := r.URL.Query().Get("value")
 	if (filter == "type" || filter == "name") && value == "" {
-		problem(w, http.StatusBadRequest, "value is required for this filter")
 		return
 	}
 	sats, err := h.GetUC.GetSatellites(r.Context(), userID, filter, value)
