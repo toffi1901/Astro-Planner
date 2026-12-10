@@ -72,7 +72,7 @@ func (r *SatelliteRepository) GetByNoradID(ctx context.Context, noradID int64) (
 		&sat.LastUpdatedTLE, &sat.IsActive,
 	)
 	if err == pgx.ErrNoRows {
-		return nil, ErrSatelliteNotFound
+		return sat, nil
 	}
 	if err != nil {
 		return nil, err
@@ -117,9 +117,6 @@ func (r *SatelliteRepository) GetFaveSatellites(ctx context.Context, filter stri
 		}
 		result = append(result, sat)
 
-	}
-	if len(result) == 0 {
-		return nil, ErrSatelliteNotFound
 	}
 	return result, nil
 }
