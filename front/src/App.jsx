@@ -7,6 +7,7 @@ import Registration from './pages/registration.jsx'
 import Profile from './pages/profile.jsx'
 import MainLayout from './mainLayout.jsx'
 import Admin from './pages/admin.jsx'
+import Bible from './pages/bible.jsx'
 
 const PrivateRoutes = () => {
   const { isAuth, loading } = useAuth()
@@ -32,6 +33,7 @@ function App() {
           <Route element={<AdminRoutes/>}>
             <Route path="/admin" element={<Admin />}/>
           </Route>
+          <Route path="/bible" element={<Bible />}/>
           <Route path="/satellites" element={<Satellite />}/>
           <Route path="/profile" element={<Profile />}/>
         </Route>
