@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -75,4 +76,23 @@ func (h *AdminHandler) RevokeAllSessions(w http.ResponseWriter, r *http.Request)
 	}
 
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *AdminHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
+	search := r.URL.Query().Get("search")
+	limit := 50
+
+	if limitStr := r.URL.Query().Get("limit"); limitStr != "" {
+		if v, err := strconv.Atoi(limitStr); err == nil {
+			limit = v
+		}
+	}
+
+	users, err := h.AdminUC.ListUsers(r.Context(), search, limit)
+	if err != nil {
+		problem(w, http.StatusInternalServerError, "failed to list users")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, users)
 }

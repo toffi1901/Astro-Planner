@@ -44,3 +44,7 @@ func (uc *AdminUseCase) SetBlockStatus(ctx context.Context, userId string, isBlo
 func (uc *AdminUseCase) RemoveAllUserSessions(ctx context.Context, userId string) error {
 	return uc.Sessions.DeleteAllUserSessions(ctx, userId)
 }
+
+func (uc *AdminUseCase) ListUsers(ctx context.Context, search string, limit int) ([]repository.AdminUser, error) {
+	return uc.Users.SearchUsers(ctx, search, limit)
+}

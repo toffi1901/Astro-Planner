@@ -4,6 +4,7 @@ import (
 	"astro-planner/backend/internal/entities"
 	"context"
 	"log"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -118,4 +119,47 @@ func (r *PostgresUserRepository) GetAvatarFileId(ctx context.Context, userId str
 	var fileId *int64
 	err := r.db.QueryRow(ctx, `SELECT avatar_file_id FROM users WHERE user_id = $1`, userId).Scan(&fileId)
 	return fileId, err
+}
+
+type AdminUser struct {
+	ID           string     `json:"user_id"`
+	Name         string     `json:"name"`
+	Email        string     `json:"email"`
+	Role         string     `json:"role"`
+	IsBlocked    bool       `json:"is_blocked"`
+	IsVerified   bool       `json:"is_verified"`
+	RegisterDate time.Time  `json:"register_date"`
+	LastLogin    *time.Time `json:"last_login"`
+}
+
+func (r *PostgresUserRepository) SearchUsers(ctx context.Context, search string, limit int) ([]AdminUser, error) {
+	if limit <= 0 || limit > 200 {
+		limit = 50
+	}
+
+	rows, err := r.db.Query(ctx, `
+        SELECT user_id, name, email, role, is_blocked, is_verified, register_date, last_login
+        FROM users
+        WHERE $1 = '' OR email ILIKE '%' || $1 || '%'
+        ORDER BY register_date DESC
+        LIMIT $2
+    `, search, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	result := make([]AdminUser, 0)
+	for rows.Next() {
+		var u AdminUser
+		if err := rows.Scan(
+			&u.ID, &u.Name, &u.Email, &u.Role,
+			&u.IsBlocked, &u.IsVerified, &u.RegisterDate, &u.LastLogin,
+		); err != nil {
+			return nil, err
+		}
+		result = append(result, u)
+	}
+
+	return result, nil
 }

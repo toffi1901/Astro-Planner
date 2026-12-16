@@ -157,6 +157,7 @@ func main() {
 		r.Post("/api/files/upload", fileHandler.Upload)
 		r.Group(func(r chi.Router) {
 			r.Use(api.RequireRole("admin"))
+			r.Get("/api/admin/users", adminHandler.ListUsers)
 			r.Patch("/api/admin/users/{id}/role", adminHandler.ChangeRole)
 			r.Patch("/api/admin/users/{id}/block", adminHandler.BlockUser)
 			r.Delete("/api/admin/users/{id}/sessions", adminHandler.RemoveAllSessions)
