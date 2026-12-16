@@ -33,14 +33,13 @@ function Profile() {
 
   async function saveAvatar(e) {
     e.preventDefault();
+    const form = e.currentTarget;
     setError("");
     if (!avatarFile) return setError("Выберите файл");
     try {
       const data = await uploadAvatar(avatarFile);
       setUser({ ...user, avatar_url: data.avatar_url });
-      // очищаем поле выбора файла
-      if (e.currentTarget !== null)
-        e.currentTarget.reset();
+      form.reset();
       setAvatarFile(null);
     } catch (err) {
       setError(err.message);
@@ -53,7 +52,7 @@ function Profile() {
     <div>
       <h1>Astro Planner Profile</h1>
       <h2>Аватар</h2>
-      <img src={user.avatar_url || gnome} alt="Аватар" width={100} height={100}/>
+      <img src={user?.avatar_url || gnome} alt="Аватар" width={100} height={100}/>
       <form onSubmit={saveAvatar}>
         <input type="file" accept="image/*"
           onChange={(e) => setAvatarFile(e.target.files[0])} />

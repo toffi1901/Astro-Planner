@@ -32,7 +32,7 @@ async function readResponse(r) {
   return data
 }
 
-async function query(path, options = {}) {
+export async function query(path, options = {}) {
   const headers = { ...options.headers }
   // заголовок JSON нужен только текстовым запросам; для файла (FormData) браузер ставит свой
   if (typeof options.body === 'string') headers['Content-Type'] = 'application/json'
