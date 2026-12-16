@@ -1,33 +1,22 @@
-import { useEffect, useState, useCallback } from "react";
-import { getProfile, updateLocation } from "../api.js";
+import { useState, useCallback } from "react";
+import { updateLocation, uploadAvatar } from "../api.js";
+import { useAuth } from "../auth.jsx";
 import LocationPicker from "./globe.jsx";
 import gnome from "../assets/6501666.jpg";
 import ChangePasswordForm from "./sessions/change_password.jsx";
 import SessionsList from "./sessions/session_list.jsx";
 
 function Profile() {
-  const [profile, setProfile] = useState(null);
-  const [lat, setLat] = useState("");
-  const [lon, setLon] = useState("");
+  // профиль уже загружен при входе: повторный запрос не нужен
+  const { user, setUser } = useAuth();
+  const [lat, setLat] = useState(user?.latitude ?? "");
+  const [lon, setLon] = useState(user?.longitude ?? "");
   const [error, setError] = useState("");
-  const [curlat, setCurLat] = useState(null);
-  const [curlon, setCurLon] = useState(null);
+  const [avatarFile, setAvatarFile] = useState(null);
 
   const handlePick = useCallback((la, lo) => {
     setLat(la.toFixed(4));
     setLon(lo.toFixed(4));
-  }, []);
-
-  useEffect(() => {
-      getProfile()
-      .then((d) => {
-        setProfile(d);
-        setLat(d.latitude ?? "");
-        setLon(d.longitude ?? "");
-        setCurLat(d.latitude ?? "");
-        setCurLon(d.longitude ?? "");
-      })
-      .catch((e) => setError(e.message));
   }, []);
 
   async function save(e) {
@@ -35,23 +24,47 @@ function Profile() {
     try {
       await updateLocation(Number(lat), Number(lon));
       setError("");
-      setCurLat(Number(lat));
-      setCurLon(Number(lon));
+      // запоминаем новые координаты, чтобы страница наблюдений их увидела
+      setUser({ ...user, latitude: Number(lat), longitude: Number(lon) });
     } catch (err) {
       setError(err.status === 400 ? "Координаты вне диапазона" : err.message);
     }
   }
 
-  if (!profile) return <p>{error || "Загрузка..."}</p>;
+  async function saveAvatar(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    setError("");
+    if (!avatarFile) return setError("Выберите файл");
+    try {
+      const data = await uploadAvatar(avatarFile);
+      setUser({ ...user, avatar_url: data.avatar_url });
+      form.reset();
+      setAvatarFile(null);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  if (!user) return <p>Загрузка...</p>;
 
   return (
     <div>
       <h1>Astro Planner Profile</h1>
-      <p>{profile.email} ({profile.role})</p>
+      <h2>Аватар</h2>
+      <img src={user?.avatar_url || gnome} alt="Аватар" width={100} height={100}/>
+      <form onSubmit={saveAvatar}>
+        <input type="file" accept="image/*"
+          onChange={(e) => setAvatarFile(e.target.files[0])} />
+        <button disabled={!avatarFile}>Загрузить аватар</button>
+      </form>
+      <p>{user.email} ({user.role})</p>
       {error && <p style={{ color: "red" }}>{error}</p>}
       <p>
         Ваши координаты:{" "}
-        {curlat !== null && curlon !== null ? `${curlat}, ${curlon}` : "не заданы"}
+        {user.latitude != null && user.longitude != null
+          ? `${user.latitude}, ${user.longitude}`
+          : "не заданы"}
       </p>
       <label htmlFor="form">Обновить координаты</label>
       <form onSubmit={save}>
@@ -64,7 +77,6 @@ function Profile() {
       <LocationPicker lat={Number(lat) || null} lon={Number(lon) || null} onPick={handlePick}/>
       <ChangePasswordForm />
       <SessionsList />
-      <img src={gnome} alt="gnome" width={100} height={100}/>
     </div>
   );
 }

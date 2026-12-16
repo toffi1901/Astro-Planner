@@ -17,8 +17,9 @@ const LocationPicker = memo(function LocationPicker({ lat, lon, onPick }) {
   return (
     <Globe
       ref={globeRef}
-      width={600}
-      height={400}
+      width={800}
+      height={520}
+      backgroundColor="rgba(0,0,0,0)"
       globeImageUrl="//unpkg.com/three-globe/example/img/earth-blue-marble.jpg"
       onGlobeClick={handleClick}
       pointsData={points}

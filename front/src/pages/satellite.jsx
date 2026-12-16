@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { useEffect, useState } from "react";
-import { getProfile, filterSatellites, predictSatellite } from "../api.js";
+import { filterSatellites, predictSatellite } from "../api.js";
+import { useAuth } from "../auth.jsx";
 import { SatellitesGlobe } from "./sat_globe.jsx";
 import SatellitesTable, { getFlightId } from "./sat_tbl.jsx";
 
@@ -18,7 +19,8 @@ function getDefaultRange() {
 }
 
 function Satellite() {
-  const [profile, setProfile] = useState(null);
+  // профиль уже загружен при входе: повторный запрос не нужен
+  const { user } = useAuth();
   const [error, setError] = useState("");
 
   const [mode, setMode] = useState("");        // "", "type", "name", "favorites"
@@ -31,10 +33,6 @@ function Satellite() {
   const [flights, setFlights] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
   const [predicting, setPredicting] = useState(false);
-
-  useEffect(() => {
-    getProfile().then(setProfile).catch((e) => setError(e.message));
-  }, []);
 
   async function loadSats(nextMode = mode, nextValue = value) {
     setSatsLoading(true);
@@ -57,7 +55,11 @@ function Satellite() {
     setMode(m);
     setValue("");
     if (m === "" || m === "favorites") loadSats(m, "");
-    if (m === "type") loadSats("type", TYPES[0]) || setValue(TYPES[0]);
+    // для типа сразу показываем спутники первого типа из списка
+    if (m === "type") {
+      setValue(TYPES[0]);
+      loadSats("type", TYPES[0]);
+    }
   }
 
   function changeType(e) {
@@ -99,9 +101,9 @@ function Satellite() {
   const toggleAll = (checked) =>
     setSelectedIds(checked ? (flights ?? []).map(getFlightId) : []);
 
-  const hasCoordinates = profile?.latitude != null && profile?.longitude != null;
+  const hasCoordinates = user?.latitude != null && user?.longitude != null;
 
-  if (!profile) return <p>{error || "Загрузка..."}</p>;
+  if (!user) return <p>Загрузка...</p>;
   if (!hasCoordinates) {
     return (
       <div>
