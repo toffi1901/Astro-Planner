@@ -91,11 +91,7 @@ func (h *SatelliteHandler) GetSatellites(w http.ResponseWriter, r *http.Request)
 	}
 	sats, err := h.GetUC.GetSatellites(r.Context(), userID, filter, value)
 	if err != nil {
-		if errors.Is(err, repository.ErrSatelliteNotFound) {
-			problem(w, http.StatusNotFound, err.Error())
-			return
-		}
-		problem(w, http.StatusBadRequest, err.Error())
+		problem(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 	writeJSON(w, http.StatusOK, sats)

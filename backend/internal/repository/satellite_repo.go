@@ -83,6 +83,7 @@ func (r *SatelliteRepository) GetByNoradID(ctx context.Context, noradID int64) (
 func (r *SatelliteRepository) GetFaveSatellites(ctx context.Context, filter string, value string) ([]entities.Satellite, error) {
 	var rows pgx.Rows
 	var err error
+	var result []entities.Satellite
 	switch filter {
 	case "":
 		rows, err = r.db.Query(ctx, `SELECT norad_id, satellite_name, satellite_type, tle_line1, tle_line2, last_updated_tle, is_active
@@ -102,12 +103,14 @@ func (r *SatelliteRepository) GetFaveSatellites(ctx context.Context, filter stri
 			FROM satellites s
 			JOIN favorites f ON s.norad_id = f.norad_id
 			WHERE f.user_id = $1`, value)
+	default:
+		return result, nil
 	}
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var result []entities.Satellite
+
 	for rows.Next() {
 		var sat entities.Satellite
 		err := rows.Scan(&sat.NoradID, &sat.Name, &sat.Type,
