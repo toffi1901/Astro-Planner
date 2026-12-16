@@ -9,6 +9,7 @@ export default function MainLayout() {
       <header>
         <nav>
           <NavLink to='/'>главная</NavLink>
+          <NavLink to='/bible'>библиотека</NavLink>
           <NavLink to='/profile'>профиль</NavLink>
           <NavLink to='/satellites'>наблюдения</NavLink>
           {user?.role === 'admin' && <NavLink to='/admin'>админка</NavLink>}

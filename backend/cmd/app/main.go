@@ -89,9 +89,12 @@ func main() {
 
 	r := chi.NewRouter()
 	r.Use(cors.Handler(cors.Options{
-		// Перечисляем порты, на которых будет открываться твой фронтенд
-		// 5500 - Live Server в VS Code, 5173 - Vite, 3000 - React
-		AllowedOrigins:   []string{"http://localhost:5500", "http://127.0.0.1:5500", "http://localhost:5173", "http://localhost:3000"},
+		AllowedOrigins: []string{"http://localhost:5500",
+			"http://127.0.0.1:5500",
+			"http://localhost:5173",
+			"http://127.0.0.1:5173",
+			"http://localhost:3000",
+			"http://127.0.0.1:3000"},
 		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type"},
 		AllowCredentials: true, // для рефреш токен

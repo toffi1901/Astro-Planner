@@ -126,3 +126,6 @@ export function getCurrentJti() {
     return null
   }
 }
+
+export const getBible = () => request('/celestial-objects', {
+    method: 'GET'})
