@@ -1,12 +1,15 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import { getBible, query } from "../api.js";
-import { useAuth } from "../auth.jsx";
 
 export default function Bible() {
   const [datal, setData] = useState(null);
-
+  const [dext, setDext] = useState(false);
   const ENDPOINT = '/files/upload';
+  const clickHandler = () => {
+    setData(getBible());
+    if (datal)
+      setDext(true);
+  }
   function FileUploadForm() {
     const [status, setStatus] = useState("idle");
 
@@ -34,7 +37,9 @@ export default function Bible() {
         ...Или возможность загрузить свой файлик
       </p>
       <FileUploadForm></FileUploadForm>
-      
+      <p>Доступные файлы</p>
+      <button onClick={clickHandler}>Get Data</button>
+      { dext==false ? <p>Данных нема</p> : datal}
     </div>
   );
 }
