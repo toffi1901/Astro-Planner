@@ -106,3 +106,16 @@ func (r *PostgresUserRepository) SetBlockUser(ctx context.Context, userId string
 	_, err := r.db.Exec(ctx, `UPDATE users SET is_blocked = $1 WHERE user_id = $2`, isBlocked, userId)
 	return err
 }
+
+func (r *PostgresUserRepository) LoadAvatar(ctx context.Context, userId string, fileId int64) error {
+	_, err := r.db.Exec(ctx, `
+        UPDATE users SET avatar_file_id = $1 WHERE user_id = $2
+    `, fileId, userId)
+	return err
+}
+
+func (r *PostgresUserRepository) GetAvatarFileId(ctx context.Context, userId string) (*int64, error) {
+	var fileId *int64
+	err := r.db.QueryRow(ctx, `SELECT avatar_file_id FROM users WHERE user_id = $1`, userId).Scan(&fileId)
+	return fileId, err
+}

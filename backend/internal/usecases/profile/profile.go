@@ -9,6 +9,9 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"mime/multipart"
+
+	fileuc "astro-planner/backend/internal/usecases/file"
 
 	"github.com/google/uuid"
 )
@@ -24,13 +27,16 @@ type ProfileUseCase struct {
 	Sessions *repository.SessionRepository
 	Pepper   string
 	Mailer   *authcrypto.Mailer
+	FileUC   *fileuc.FileUseCase
 }
 
-func NewProfileUseCase(users *repository.PostgresUserRepository, sessions *repository.SessionRepository, pepper string, mailer *auth.Mailer) *ProfileUseCase {
+func NewProfileUseCase(users *repository.PostgresUserRepository, sessions *repository.SessionRepository, pepper string, mailer *auth.Mailer, fileUC *fileuc.FileUseCase) *ProfileUseCase {
 	return &ProfileUseCase{Users: users,
 		Sessions: sessions,
 		Pepper:   pepper,
-		Mailer:   mailer}
+		Mailer:   mailer,
+		FileUC:   fileUC,
+	}
 }
 
 func (uc *ProfileUseCase) GetProfile(ctx context.Context, userId string) (*entities.User, error) {
@@ -110,4 +116,15 @@ func (uc *ProfileUseCase) GetSessions(ctx context.Context, userId string) ([]*re
 
 func (uc *ProfileUseCase) RemoveSession(ctx context.Context, jti string) error {
 	return uc.Sessions.Delete(ctx, jti)
+}
+
+func (uc *ProfileUseCase) UploadAvatar(ctx context.Context, userId string, file multipart.File, header *multipart.FileHeader) (string, error) {
+	f, url, err := uc.FileUC.UploadFile(ctx, userId, file, header)
+	if err != nil {
+		return "", err
+	}
+	if err := uc.Users.LoadAvatar(ctx, userId, f.ID); err != nil {
+		return "", fmt.Errorf("update avatar: %w", err)
+	}
+	return url, nil
 }

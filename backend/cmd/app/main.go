@@ -10,6 +10,7 @@ import (
 	"astro-planner/backend/internal/api"
 	"astro-planner/backend/internal/auth"
 	"astro-planner/backend/internal/config"
+	"astro-planner/backend/internal/entities"
 	"astro-planner/backend/internal/repository"
 	"astro-planner/backend/internal/storage"
 	adminuc "astro-planner/backend/internal/usecases/admin"
@@ -17,6 +18,8 @@ import (
 	fileuc "astro-planner/backend/internal/usecases/file"
 	profileuc "astro-planner/backend/internal/usecases/profile"
 	satuc "astro-planner/backend/internal/usecases/satellite"
+
+	authcrypto "astro-planner/backend/internal/auth"
 
 	"github.com/go-chi/cors"
 )
@@ -42,13 +45,45 @@ func main() {
 	sessionRepo := repository.NewSessionRepository(rdb)
 	limiterRepo := repository.NewLimiterRepository(rdb)
 	satRepo := repository.NewSatelliteRepository(pool)
+	s3Client, err := storage.NewS3(
+		ctx,
+		"http://s3:9000",
+		"http://localhost:9000", // публичный URL для фронтенда (из браузера)
+		"minioadmin",
+		"change-me-long-password",
+		"astro-files",
+	)
+	if err != nil {
+		log.Fatal("s3: ", err)
+	}
+	fileRepo := repository.NewFileRepo(pool)
+	fileUC := fileuc.NewFileUseCase(fileRepo, s3Client)
 
 	registerUC := authuc.NewRegisterUseCase(userRepo, cfg.Pepper)
+	if _, err := userRepo.GetByEmail(ctx, "admin@psp.ru"); err != nil {
+		hash, err := authcrypto.HashPassword("admin", cfg.Pepper)
+		if err != nil {
+			log.Println("seed admin hash error:", err)
+		} else {
+			admin := &entities.User{
+				Email:        "admin@psp.ru",
+				Name:         "Администратор",
+				PasswordHash: hash,
+				Role:         "admin",
+				IsBlocked:    false,
+			}
+			if err := userRepo.Create(ctx, admin); err != nil {
+				log.Println("seed admin create error:", err)
+			} else {
+				log.Println("Администратор по умолчанию создан: admin@psp.ru / admin")
+			}
+		}
+	}
 	loginUC := authuc.NewLoginUseCase(userRepo, sessionRepo, limiterRepo, cfg.Pepper, cfg.JWTSecret)
 	logoutUC := authuc.NewLogoutUseCase(sessionRepo)
 	refreshUC := authuc.NewRefreshUseCase(sessionRepo, cfg.JWTSecret)
 
-	profileUC := profileuc.NewProfileUseCase(userRepo, sessionRepo, cfg.Pepper, mailer)
+	profileUC := profileuc.NewProfileUseCase(userRepo, sessionRepo, cfg.Pepper, mailer, fileUC)
 	predictUC := satuc.NewPredictUseCase(satRepo, userRepo)
 	getUC := satuc.NewGetterUseCase(satRepo, userRepo)
 	adminUC := adminuc.NewAdminUseCase(userRepo, sessionRepo)
@@ -69,20 +104,8 @@ func main() {
 		GetUC:     getUC,
 	}
 
-	s3Client, err := storage.NewS3(
-		ctx,
-		"http://s3:9000",
-		"http://localhost:9000", // публичный URL для фронтенда (из браузера)
-		"minioadmin",
-		"change-me-long-password",
-		"astro-files",
-	)
-	if err != nil {
-		log.Fatal("s3: ", err)
-	}
 	celestialRepo := repository.NewCelestialRepo(pool)
-	fileRepo := repository.NewFileRepo(pool)
-	fileUC := fileuc.NewFileUseCase(fileRepo, s3Client)
+
 	fileHandler := &api.FileHandler{FileUC: fileUC}
 	celestialHandler := &api.CelestialHandler{Repo: celestialRepo,
 		S3: s3Client}
@@ -124,7 +147,7 @@ func main() {
 
 	r.Group(func(r chi.Router) {
 		r.Use(api.AuthMiddleware(sessionRepo, cfg.JWTSecret))
-
+		r.Post("/api/profile/avatar", profileHandler.UploadAvatar)
 		r.Post("/api/auth/logout", authHandler.Logout)
 		r.Get("/api/profile", profileHandler.Get)
 		r.Put("/api/profile", profileHandler.UpdateLocation)

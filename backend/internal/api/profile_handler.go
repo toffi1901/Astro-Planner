@@ -133,3 +133,32 @@ func (h *ProfileHandler) ConfirmPasswordChange(w http.ResponseWriter, r *http.Re
 		"status": "password changed. please login again",
 	})
 }
+
+// POST /api/profile/avatar
+func (h *ProfileHandler) UploadAvatar(w http.ResponseWriter, r *http.Request) {
+	userID, _ := r.Context().Value("user_id").(string)
+	if userID == "" {
+		problem(w, http.StatusUnauthorized, "no user")
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 5<<20)
+	if err := r.ParseMultipartForm(5 << 20); err != nil {
+		problem(w, http.StatusBadRequest, "file too large")
+		return
+	}
+
+	file, header, err := r.FormFile("file")
+	if err != nil {
+		problem(w, http.StatusBadRequest, "missing file")
+		return
+	}
+	defer file.Close()
+
+	url, err := h.ProfileUC.UploadAvatar(r.Context(), userID, file, header)
+	if err != nil {
+		problem(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]string{"avatar_url": url})
+}
