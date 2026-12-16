@@ -9,6 +9,8 @@ export default function MainLayout() {
       <header>
         <nav>
           <NavLink to='/'>главная</NavLink>
+          {!isAuth && <NavLink to='/login'>войти</NavLink>}
+          {!isAuth && <NavLink to='/registration'>регистрация</NavLink>}
           <NavLink to='/bible'>библиотека</NavLink>
           <NavLink to='/profile'>профиль</NavLink>
           <NavLink to='/satellites'>наблюдения</NavLink>

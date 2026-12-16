@@ -28,12 +28,12 @@ function App() {
         <Route path="/" element={<Home />}/>
         <Route path="/login" element={<Login />}/>
         <Route path="/registration" element={<Registration />}/>
+        <Route path="/bible" element={<Bible />}/>
 
         <Route element={<PrivateRoutes/>}>
           <Route element={<AdminRoutes/>}>
             <Route path="/admin" element={<Admin />}/>
           </Route>
-          <Route path="/bible" element={<Bible />}/>
           <Route path="/satellites" element={<Satellite />}/>
           <Route path="/profile" element={<Profile />}/>
         </Route>

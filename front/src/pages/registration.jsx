@@ -9,18 +9,14 @@ function Registration() {
   const [password, SetPwd] = useState('')
   const [password2, SetPwd2] = useState('')
   const [error, setError] = useState('')
+  const mismatch = (password2 !== '') && (password !== password2)
 
   async function HandleSubmit(e) {
     e.preventDefault()
-    console.log('email:', email, 'password:', password)
-    console.log('test', JSON.stringify({email, password}))
     try {
-      const data = await reg(email, password)
-      console.log('response registration:', data.status)
-      console.log('response registration c:', data)
+      await reg(email, password)
       navigate("/login")
     } catch (err) {
-      console.log('response ERROR registration:', err)
       setError(err.message)
     }
   }
@@ -49,7 +45,7 @@ function Registration() {
           </div>
           <div>
             <label htmlFor="password2">Подтвердите пароль</label>
-            {(password!==password2)&&<span className="error-lite">Password doesnt match</span>}
+            {mismatch && <span className="error-lite">Пароли не совпадают</span>}
             <input
               type="password"
               value={password2}
@@ -58,7 +54,7 @@ function Registration() {
               onChange={(e)=> SetPwd2(e.target.value)}
             />
           </div>
-          <button type="submit">Зарегистрироваться</button>
+          <button type="submit" disabled={mismatch}>Зарегистрироваться</button>
           
         </form>
       {error && <p>{error}</p>}

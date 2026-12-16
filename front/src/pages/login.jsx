@@ -1,10 +1,9 @@
-import { Link, useNavigate } from "react-router";
+import { Link, Navigate } from "react-router";
 import { useState } from "react";
 import { useAuth } from "../auth.jsx";
 
 function Login() {
-  let navigate = useNavigate()
-  const { login } = useAuth()
+  const { login, isAuth, sessionExpired } = useAuth()
 
   const [email, SetEmail] = useState('')
   const [password, SetPwd] = useState('')
@@ -12,22 +11,20 @@ function Login() {
 
   async function HandleSubmit(e) {
     e.preventDefault()
-    console.log('email:', email, 'password:', password)
-    console.log('test', JSON.stringify({email, password}))
     try {
-      const data = await login(email, password)
-      console.log('response status:', data)
-      navigate('/satellites')
+      await login(email, password)
     } catch (err) {
-      console.log('response ERROR:', err)
       setError(err.message)
     }
   }
+
+  if (isAuth) return <Navigate to='/satellites' />
 
   return (
     <div>
         <h1>Astro Planner авторизация</h1>
         <Link to="/">На главную</Link>
+        {sessionExpired && <p>Сессия завершена. Войдите снова.</p>}
         <form onSubmit={HandleSubmit}>
           <div>
             <label htmlFor="email">Эл. почта</label>

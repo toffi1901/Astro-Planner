@@ -1,22 +1,57 @@
 const BASE = 'http://localhost:8080/api'
 let accessToken = null
+let refreshing = null
+let sessionExpiredHandler = null
 
 export const setAccessToken = (t) => { accessToken = t}
+export const setSessionExpiredHandler = (fn) => { sessionExpiredHandler = fn }
+
+const ERROR_MESSAGES = {
+  'invalid credentials': 'Неверная почта или пароль',
+  'too many attempts': 'Слишком много попыток входа. Попробуйте позже',
+  'account is blocked': 'Аккаунт заблокирован',
+  'email and password are required': 'Заполните почту и пароль',
+  'Login and password must be filled!': 'Заполните почту и пароль',
+  'Incorrect email': 'Некорректная почта',
+  'password must be at least 8 characters': 'Пароль должен быть не короче 8 символов',
+  'registration failed': 'Не удалось зарегистрироваться',
+  'user is blocked: no input': 'Аккаунт заблокирован',
+}
+
+function requestError(message, status) {
+  const err = new Error(ERROR_MESSAGES[message] ?? message)
+  err.status = status
+  return err
+}
+
+async function readResponse(r) {
+  const data = await r.json().catch(() => ({}))
+  if (!r.ok) throw requestError(data.error || 'Ошибка запроса', r.status)
+  return data
+}
 
 async function query(path, options = {}) {
   const headers = { 'Content-Type': 'application/json', ...options.headers }
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`
-  return fetch(BASE + path, { ...options, headers, credentials: 'include'})
+  try {
+    return await fetch(BASE + path, { ...options, headers, credentials: 'include'})
+  } catch {
+    throw requestError('Не удалось связаться с сервером')
+  }
 }
 
-export async function refresh() {
-  const r = await query('/auth/refresh', { method: 'POST' })
-  if (!r.ok) {
-    setAccessToken(null)
-    return false
+export function refresh() {
+  if (!refreshing) { // не отправляем второй запрос!!!
+    refreshing = query('/auth/refresh', { method: 'POST' }).then(async (r) => {
+      if (!r.ok) {
+        setAccessToken(null)
+        return false
+      }
+      setAccessToken((await r.json()).access_token)
+      return true
+    }).finally(() => { refreshing = null })
   }
-  setAccessToken((await r.json()).access_token)
-  return true
+  return refreshing
 }
 
 export async function login(email, password) {
@@ -24,8 +59,7 @@ export async function login(email, password) {
     method: 'POST',
     body: JSON.stringify({email, password})
   })
-  const data = await r.json()
-  if (!r.ok) throw new Error(data.error)
+  const data = await readResponse(r)
   setAccessToken(data.access_token)
   return data
 }
@@ -35,26 +69,25 @@ export async function reg(email, password) {
     method: 'POST',
     body: JSON.stringify({email, password})
   })
-  const data = await r.json()
-  if (!r.ok) throw new Error(data.error)
-  return data
+  return readResponse(r)
 }
 
 export async function apiFetch(path, options) {
   let r = await query(path, options)
-  if (r.status == 401 && await refresh()) r = await query(path, options)
+  if (r.status == 401) {
+    if (await refresh()) {
+      // токен устарел: обновляем его и повторяем запрос
+      r = await query(path, options)
+    } else {
+      // обновить не вышло: сессии больше нет
+      sessionExpiredHandler?.()
+    }
+  }
   return r
 }
 
 async function request(path, options) {
-  const r = await apiFetch(path, options)
-  const data = await r.json().catch(() => ({}))
-  if (!r.ok) {
-    const err = new Error(data.error || 'Ошибка запроса')
-    err.status = r.status
-    throw err
-  }
-  return data
+  return readResponse(await apiFetch(path, options))
 }
 
 export const getProfile = () => request('/profile')
@@ -127,5 +160,4 @@ export function getCurrentJti() {
   }
 }
 
-export const getBible = () => request('/celestial-objects', {
-    method: 'GET'})
+export const getBible = () => request('/celestial-objects', { method: 'GET'})

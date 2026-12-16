@@ -1,16 +1,15 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import { changePassword } from "../../api.js";
 import { useAuth } from "../../auth.jsx";
 
 export default function ChangePasswordForm() {
-  const { logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [repeat, setRepeat] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
 
   async function submit(e) {
     e.preventDefault();
@@ -21,14 +20,29 @@ export default function ChangePasswordForm() {
 
     setBusy(true);
     try {
+      // сервер меняет пароль не сразу, а после перехода по ссылке из письма
       await changePassword(oldPassword, newPassword);
-      await logout();
-      navigate("/login");
+      setSent(true);
+      setOldPassword("");
+      setNewPassword("");
+      setRepeat("");
     } catch (err) {
       setError(err.status === 401 ? "Неверный старый пароль" : err.message);
     } finally {
       setBusy(false);
     }
+  }
+
+  if (sent) {
+    return (
+      <div>
+        <h2>Смена пароля</h2>
+        <p>
+          Письмо для подтверждения смены пароля отправлено на {user?.email}. Действительно в течении 15 минут.
+        </p>
+        <button onClick={() => setSent(false)}>Отправить ещё раз</button>
+      </div>
+    );
   }
 
   return (
