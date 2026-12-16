@@ -16,6 +16,8 @@ const ERROR_MESSAGES = {
   'password must be at least 8 characters': 'Пароль должен быть не короче 8 символов',
   'registration failed': 'Не удалось зарегистрироваться',
   'user is blocked: no input': 'Аккаунт заблокирован',
+  'file too large': 'Файл слишком большой: не больше 5 МБ',
+  'missing file': 'Выберите файл',
 }
 
 function requestError(message, status) {
@@ -31,7 +33,9 @@ async function readResponse(r) {
 }
 
 async function query(path, options = {}) {
-  const headers = { 'Content-Type': 'application/json', ...options.headers }
+  const headers = { ...options.headers }
+  // заголовок JSON нужен только текстовым запросам; для файла (FormData) браузер ставит свой
+  if (typeof options.body === 'string') headers['Content-Type'] = 'application/json'
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`
   try {
     return await fetch(BASE + path, { ...options, headers, credentials: 'include'})
@@ -104,6 +108,13 @@ export const changePassword = (old_password, new_password) =>
     body: JSON.stringify({ old_password, new_password }),
 })
 
+// файл отправляется не как JSON: браузер сам ставит нужный заголовок для FormData
+export const uploadAvatar = (file) => {
+  const form = new FormData()
+  form.append('file', file)
+  return request('/profile/avatar', { method: 'POST', body: form })
+}
+
 export const getSatellites = () => request('/satellites')
 
 export const filterSatellites = (filter = '', value = '') => {
@@ -134,6 +145,10 @@ export const getSessions = () => request('/profile/sessions')
 
 export const removeSession = (jti) =>
   request(`/profile/sessions/${encodeURIComponent(jti)}`, { method: 'DELETE' })
+
+// список пользователей для администратора: целиком или по части почты
+export const getUsers = (search = '') =>
+  request(`/admin/users?${new URLSearchParams({ search })}`)
 
 export const changeUserRole = (id, role) =>
   request(`/admin/users/${id}/role`, {

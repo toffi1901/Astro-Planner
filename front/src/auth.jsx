@@ -22,11 +22,14 @@ function AuthProvider({ children }) {
 
   useEffect(() => {
     setSessionExpiredHandler(expireSession)
-    refresh().then(async ok => {
-      setIsAuth(ok)
-      if (ok) await loadUser()
-      setLoading(false)
-    })
+    refresh()
+      .then(async ok => {
+        setIsAuth(ok)
+        if (ok) await loadUser()
+      })
+      // сервер недоступен: считаем пользователя гостем, чтобы страница не ждала вечно
+      .catch(() => setIsAuth(false))
+      .finally(() => setLoading(false))
   }, [])
 
   const login = async (email, password) => {
@@ -44,7 +47,7 @@ function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ isAuth, user, loading, sessionExpired, login, logout }}>
+    <AuthContext.Provider value={{ isAuth, user, loading, sessionExpired, login, logout, setUser }}>
       {children}
     </AuthContext.Provider>
   )
