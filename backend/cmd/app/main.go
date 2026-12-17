@@ -47,12 +47,13 @@ func main() {
 	satRepo := repository.NewSatelliteRepository(pool)
 	s3Client, err := storage.NewS3(
 		ctx,
-		"http://s3:9000",
-		"http://localhost:9000", // публичный URL для фронтенда (из браузера)
-		"minioadmin",
-		"change-me-long-password",
-		"astro-files",
+		cfg.S3Endpoint,
+		cfg.S3PublicURL,
+		cfg.S3User,
+		cfg.S3Password,
+		cfg.S3Bucket,
 	)
+
 	if err != nil {
 		log.Fatal("s3: ", err)
 	}
