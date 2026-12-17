@@ -1,15 +1,49 @@
 import { useState } from "react";
 import { getBible, query } from "../api.js";
 
+// found: object with keys {id, name, type, description, image_url}
+function FilesTable({datal}) {
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>Имя</th>
+          <th>Тип файла</th>
+          <th>Описание</th>
+          <th>Открыть</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {datal.map((row) => {
+          return (
+          <tr key={row.id}>
+            <td>{row.name}</td>
+            <td>{row.type}</td>
+            <td>{row.description}</td>
+            <td>
+              {row.image_url ? (
+                <a href={row.image_url} target="_blank" rel="noreferrer">
+                  Открыть
+                </a>
+              ) : (
+                "Ссылка отсутствует"
+              )}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
 export default function Bible() {
   const [datal, setData] = useState(null);
-  const [dext, setDext] = useState(false);
   const ENDPOINT = '/files/upload';
 
-  const clickHandler = () => {
-    setData(getBible());
-    if (datal)
-      setDext(true);
+  async function clickHandler() {
+    const res = await getBible();
+    setData(res);
   }
 
   function FileUploadForm() {
@@ -40,8 +74,14 @@ export default function Bible() {
       </p>
       <FileUploadForm></FileUploadForm>
       <p>Доступные файлы</p>
-      <button onClick={clickHandler}>Get Data</button>
-      { dext ? datal : <p>Данных нема</p>}
+      { datal ? (
+        <FilesTable datal={datal} />
+      ) : (
+        <>
+          <p>Данных нема</p>
+          <button onClick={clickHandler}>Get Data</button>
+        </>
+      )}
     </div>
   );
 }
