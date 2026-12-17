@@ -5,11 +5,13 @@ export default function Bible() {
   const [datal, setData] = useState(null);
   const [dext, setDext] = useState(false);
   const ENDPOINT = '/files/upload';
+
   const clickHandler = () => {
     setData(getBible());
     if (datal)
       setDext(true);
   }
+
   function FileUploadForm() {
     const [status, setStatus] = useState("idle");
 
@@ -19,17 +21,17 @@ export default function Bible() {
       const form = new FormData(e.currentTarget);
       const res = await query(ENDPOINT, { method: "POST", body: form });
       setStatus(res.ok ? "ok" : "error");
+    }
+
+    if (status === "ok") return <p>Файл загружен!</p>;
+
+    return (
+      <form onSubmit={submit} encType="multipart/form-data">
+        <input type="file" name="file" required />
+        <button type="submit" disabled={status === "sending"}>Upload</button>
+      </form>
+    );
   }
-
-  if (status === "ok") return <p>Файл загружен!</p>;
-
-  return (
-    <form onSubmit={submit} encType="multipart/form-data">
-      <input type="file" name="file" required />
-      <button type="submit" disabled={status === "sending"}>Upload</button>
-    </form>
-  );
-}
   return (
     <div>
       <h1>Здесь будет справка о спутниках</h1>
@@ -39,7 +41,7 @@ export default function Bible() {
       <FileUploadForm></FileUploadForm>
       <p>Доступные файлы</p>
       <button onClick={clickHandler}>Get Data</button>
-      { dext==false ? <p>Данных нема</p> : datal}
+      { dext ? datal : <p>Данных нема</p>}
     </div>
   );
 }

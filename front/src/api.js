@@ -108,7 +108,6 @@ export const changePassword = (old_password, new_password) =>
     body: JSON.stringify({ old_password, new_password }),
 })
 
-// файл отправляется не как JSON: браузер сам ставит нужный заголовок для FormData
 export const uploadAvatar = (file) => {
   const form = new FormData()
   form.append('file', file)
